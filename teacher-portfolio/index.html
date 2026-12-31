@@ -147,8 +147,6 @@ main{flex:1;min-width:0;padding:28px clamp(16px,4vw,44px) 60px}
 .ev{background:#fbfcfa;border:1.5px solid var(--line);border-radius:14px;padding:16px}
 .ev-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .ev-title{font-weight:700;font-size:15.5px;color:var(--green)}
-.ev-date{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.ev-desc{font-size:14px;color:#3c4a3f;margin-top:5px;white-space:pre-wrap}
 .ev-imgs{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
 .ev-imgs img{width:104px;height:104px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
 .ev-actions{display:flex;gap:8px;margin-top:12px}
@@ -223,8 +221,6 @@ table.p-table th,table.p-table td{border:1px solid #d5ddd2;padding:8px 11px;text
 table.p-table th{background:var(--green-soft);color:var(--green)}
 .p-ev{border:1px solid #d5ddd2;border-radius:10px;padding:14px 16px;margin:12px 0;page-break-inside:avoid}
 .p-ev .t{font-weight:700;color:var(--green)}
-.p-ev .d{font-size:12.5px;color:#6a7a6e}
-.p-ev .desc{font-size:14px;white-space:pre-wrap;margin-top:4px}
 .p-imgs{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
 .p-imgs img{width:31%;min-width:150px;height:170px;object-fit:cover;border-radius:8px;border:1px solid #d5ddd2}
 .p-none{color:#8a978c;font-size:13.5px}
@@ -426,9 +422,8 @@ table.p-table th{background:var(--green-soft);color:var(--green)}
 
 <div id="printView">
   <div class="print-toolbar">
-    <div class="hint"><b>معاينة الطباعة.</b> اضغط «طباعة / حفظ PDF»، أو من متصفحك: مشاركة ← طباعة (على الجوال) أو Ctrl+P (على الحاسب)، ثم اختر «حفظ بتنسيق PDF».</div>
+    <div class="hint"><b>معاينة الطباعة.</b> للطباعة أو الحفظ PDF من متصفحك أو جهازك: مشاركة ← طباعة (على الجوال) أو Ctrl+P (على الحاسب)، ثم اختر «حفظ بتنسيق PDF».</div>
     <button class="btn btn-ghost btn-sm" id="printBack" type="button">رجوع للتحرير</button>
-    <button class="btn btn-primary btn-sm" id="printNow" type="button">طباعة / حفظ PDF</button>
   </div>
   <div id="printDoc"></div>
 </div>
@@ -547,13 +542,6 @@ function compressImage(file,maxDim,quality){
     img.src=url;
   });
 }
-function fmtDate(d){
-  if(!d) return "";
-  var p=d.split("-"); if(p.length!==3) return d;
-  try{ return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("ar-SA-u-ca-gregory",{year:"numeric",month:"long",day:"numeric"}); }
-  catch(e){ return d; }
-}
-
 /* ================= navigation ================= */
 var currentView="home", currentEl=null;
 function buildNav(){
@@ -685,7 +673,7 @@ function openElement(id){
 function renderElementDetail(){
   var el=elById(currentEl), idx=ELEMENTS.indexOf(el);
   var checks=state.checks[el.id]||[];
-  var evs=evidenceOf(el.id).slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+  var evs=evidenceOf(el.id).slice().reverse();
   var html=
   '<div class="view-head"><h2>'+arNum(idx+1)+". "+esc(el.title)+' <span class="weight">الوزن '+arNum(el.weight)+'٪</span></h2>'+
   "<p>"+esc(el.desc)+"</p></div>"+
@@ -698,12 +686,7 @@ function renderElementDetail(){
   }).join("")+"</ul></div>"+
 
   '<div class="card"><h3>'+(editingId?"تعديل الشاهد":"إضافة شاهد")+'</h3>'+
-  '<div class="grid2">'+
-    '<div class="field"><label for="ev-title">عنوان الشاهد</label><input id="ev-title" placeholder="مثال: درس تطبيقي باستراتيجية التعلم التعاوني"></div>'+
-    '<div class="field"><label for="ev-date">تاريخ الشاهد</label><input id="ev-date" type="date"></div>'+
-  "</div>"+
-  '<div class="field" style="margin-top:14px"><label for="ev-desc">وصف / تأمل قصير</label>'+
-  '<textarea id="ev-desc" placeholder="ماذا فعلت؟ وما أثره على الطلاب؟ سطران صادقان أقوى من صفحة عامة."></textarea></div>'+
+  '<div class="field"><label for="ev-title">عنوان الشاهد</label><input id="ev-title" placeholder="مثال: درس تطبيقي باستراتيجية التعلم التعاوني"></div>'+
   '<div class="field" style="margin-top:14px"><label>صور الشاهد من الجهاز</label>'+
   '<div class="btn-row" style="margin-top:0"><label class="btn btn-soft btn-sm" style="cursor:pointer">إضافة صور'+
   '<input type="file" id="ev-images" accept="image/*" multiple hidden></label>'+
@@ -714,11 +697,9 @@ function renderElementDetail(){
 
   '<div class="card"><h3>شواهدي في هذا العنصر ('+arNum(evs.length)+')</h3>'+
   (evs.length===0
-    ? '<div class="empty">لا شواهد بعد في هذا العنصر.<br>أضف أول شاهد من النموذج أعلاه — صورة واحدة موثقة خير من وصف طويل.</div>'
+    ? '<div class="empty">لا شواهد بعد في هذا العنصر.<br>أضف أول شاهد من النموذج أعلاه بعنوانه وصوره.</div>'
     : '<div class="ev-list">'+evs.map(function(ev){
-        return '<article class="ev"><div class="ev-head"><div class="ev-title">'+esc(ev.title)+"</div>"+
-          (ev.date?'<div class="ev-date">'+esc(fmtDate(ev.date))+"</div>":"")+"</div>"+
-          (ev.desc?'<p class="ev-desc">'+esc(ev.desc)+"</p>":"")+
+        return '<article class="ev"><div class="ev-head"><div class="ev-title">'+esc(ev.title)+"</div></div>"+
           (ev.images&&ev.images.length?'<div class="ev-imgs">'+ev.images.map(function(src){
             return '<img src="'+src+'" alt="صورة شاهد: '+esc(ev.title)+'" data-zoom="1">';
           }).join("")+"</div>":"")+
@@ -782,16 +763,16 @@ function startEdit(id){
   if(!ev) return;
   editingId=id; pendingImages=(ev.images||[]).slice();
   renderElementDetail();
-  $("#ev-title").value=ev.title||""; $("#ev-date").value=ev.date||""; $("#ev-desc").value=ev.desc||"";
+  $("#ev-title").value=ev.title||"";
   renderThumbs();
   $("#ev-title").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function saveEvidence(){
   var title=$("#ev-title").value.trim();
   if(!title){ toast("اكتب عنوانًا للشاهد أولًا"); $("#ev-title").focus(); return; }
-  var data={title:title, date:$("#ev-date").value, desc:$("#ev-desc").value.trim(), images:pendingImages.slice()};
+  var data={title:title, images:pendingImages.slice()};
   if(editingId){
-    state.evidence.forEach(function(e){ if(e.id===editingId) Object.assign(e,data); });
+    state.evidence.forEach(function(e){ if(e.id===editingId){ Object.assign(e,data); delete e.date; delete e.desc; } });
     toast("حُفظ تعديل الشاهد ✓");
   }else{
     data.id="ev"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -912,7 +893,7 @@ function buildPrintDoc(){
   }
 
   ELEMENTS.forEach(function(el,i){
-    var evs=evidenceOf(el.id).slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+    var evs=evidenceOf(el.id).slice().reverse();
     var r=state.ratings[el.id]||0;
     h+='<div class="p-el"><h2 class="p-h p-pagebreak">'+arNum(i+1)+". "+esc(el.title)+
        ' <span style="font-size:13px;color:#b8862b">الوزن '+arNum(el.weight)+"٪"+
@@ -921,8 +902,6 @@ function buildPrintDoc(){
     if(evs.length===0) h+='<p class="p-none" style="margin-top:10px">لا شواهد مضافة في هذا العنصر بعد.</p>';
     evs.forEach(function(ev){
       h+='<div class="p-ev"><div class="t">'+esc(ev.title)+"</div>"+
-         (ev.date?'<div class="d">'+esc(fmtDate(ev.date))+"</div>":"")+
-         (ev.desc?'<p class="desc">'+esc(ev.desc)+"</p>":"")+
          (ev.images&&ev.images.length?'<div class="p-imgs">'+ev.images.map(function(src){
            return '<img src="'+src+'" alt="صورة شاهد">'; }).join("")+"</div>":"")+
          "</div>";
@@ -937,10 +916,6 @@ $("#printBtn").onclick=function(){
   window.scrollTo({top:0});
 };
 $("#printBack").onclick=function(){ document.body.classList.remove("printing"); };
-$("#printNow").onclick=function(){
-  buildPrintDoc();
-  setTimeout(function(){ try{ window.print(); }catch(e){} },60);
-};
 
 /* ================= backup ================= */
 $("#exportBtn").onclick=function(){
